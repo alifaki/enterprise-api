@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Day 2: PostgreSQL Mastery | Schema Design, Transactions, Full-Text Search, Dynamic Queries</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            background: #0a0e1a;
+            height: 100vh;
+            overflow: hidden;
+            color: #eef2ff;
+        }
+
+        .presentation {
+            height: 100vh;
+            background: linear-gradient(135deg, #0c1122 0%, #111827 100%);
+        }
+
+        .slides-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        .slide {
+            flex: 0 0 100%;
+            overflow-y: auto;
+            padding: 2rem 2.5rem;
+            scrollbar-width: thin;
+        }
+
+        .slide::-webkit-scrollbar { width: 6px; }
+        .slide::-webkit-scrollbar-track { background: #1e293b; border-radius: 8px; }
+        .slide::-webkit-scrollbar-thumb { background: #2ecc71; border-radius: 8px; }
+
+        h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff, #5ee0a0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 1.5rem 0 1rem;
+            border-left: 6px solid #2ecc71;
+            padding-left: 1.2rem;
+            color: #d1fae5;
+        }
+
+        h3 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin: 1.2rem 0 0.6rem;
+            color: #a7f3d0;
+        }
+
+        .terminal {
+            background: #0a0f1c;
+            border-radius: 1rem;
+            padding: 1rem 1.3rem;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            border: 1px solid #2ecc7140;
+            margin: 1rem 0;
+            overflow-x: auto;
+        }
+
+        .prompt { color: #6ee7b7; }
+        .cmd { color: #fbbf24; }
+        .comment { color: #6b9e7a; }
+        .sql-keyword { color: #f39c12; }
+        .sql-string { color: #e74c3c; }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.2rem;
+            margin: 1.5rem 0;
+        }
+
+        .info-card {
+            background: rgba(18, 24, 38, 0.8);
+            border-radius: 1rem;
+            padding: 1.2rem;
+            border-left: 3px solid #2ecc71;
+            transition: 0.2s;
+        }
+        .info-card:hover { background: #1e2a3a; transform: translateY(-2px); }
+
+        .principle-card {
+            background: #0f1820;
+            border-radius: 1rem;
+            padding: 1.2rem;
+            margin: 0.8rem 0;
+            border-left: 4px solid #f39c12;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #10151f;
+            border-radius: 1rem;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+        th, td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #2d3748;
+        }
+        th { background: #1e2a2f; color: #bef5e1; }
+        tr:hover { background: #1a2533; }
+        code {
+            background: #1e2a2f;
+            padding: 0.2rem 0.5rem;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #facc15;
+        }
+        .badge {
+            background: #1e382f;
+            padding: 0.2rem 0.9rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .note {
+            background: #111c28;
+            border-radius: 12px;
+            padding: 0.8rem 1.2rem;
+            margin: 1rem 0;
+            border-left: 4px solid #f39c12;
+        }
+        .warning {
+            background: #2d1a1a;
+            border-left-color: #e74c3c;
+        }
+        .definition {
+            background: #0e1a1a;
+            border-radius: 12px;
+            padding: 1rem;
+            margin: 0.8rem 0;
+        }
+        .nav-buttons {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 2rem;
+            display: flex;
+            gap: 0.8rem;
+            z-index: 200;
+        }
+        .nav-circle {
+            background: #1f2a36e6;
+            backdrop-filter: blur(8px);
+            width: 48px;
+            height: 48px;
+            border-radius: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            cursor: pointer;
+            border: none;
+            color: white;
+            transition: 0.2s;
+        }
+        .nav-circle:hover { background: #2ecc71; transform: scale(1.05); }
+        .counter-badge {
+            position: fixed;
+            bottom: 1.5rem;
+            left: 2rem;
+            background: #0f172ad9;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            backdrop-filter: blur(4px);
+            z-index: 200;
+        }
+        @media (max-width: 700px) {
+            .slide { padding: 1.2rem; }
+            h1 { font-size: 1.8rem; }
+            h2 { font-size: 1.4rem; }
+        }
+        .success { color: #2ecc71; }
+        .danger { color: #e74c3c; }
+    </style>
+</head>
+<body>
+<div class="presentation">
+    <div class="slides-wrapper" id="slidesContainer">
+        <!-- SLIDE 1: TITLE -->
+        <div class="slide" style="display: flex; flex-direction: column; justify-content: center; text-align: center; background: radial-gradient(circle at 10% 30%, #0c1222, #0b2d1f);">
+            <div style="font-size: 4rem;">🐘📐</div>
+            <h1>Day 2: PostgreSQL Mastery & Advanced Database Design</h1>
+            <p style="font-size: 1.2rem; max-width: 800px; margin: 0 auto;">Schema Design • Relationships • Indexes • Constraints • Transactions • Raw SQL • JSONB • Full-Text Search • Dynamic Pagination • Filtering • Sorting</p>
+            <div class="info-card" style="max-width: 700px; margin: 2rem auto; background: #0a1620cc;">
+                <p>🎯 Build a production-ready e-commerce database with Express.js + node-postgres (pg)</p>
+                <p>📦 No ORM — pure SQL mastery for maximum performance and control</p>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: Day 2 Learning Objectives -->
+        <div class="slide">
+            <h2>📌 Day 2 Learning Outcomes</h2>
+            <div class="card-grid">
+                <div class="info-card"><strong>✅ Schema Design</strong><br>Users, Products, Orders, OrderItems — proper normalization</div>
+                <div class="info-card"><strong>✅ Relationships</strong><br>Foreign keys, JOINs, one-to-many, many-to-many</div>
+                <div class="info-card"><strong>✅ Indexes & Constraints</strong><br>Primary keys, unique, check, foreign key, indexes for performance</div>
+                <div class="info-card"><strong>✅ Transactions</strong><br>ACID, BEGIN/COMMIT/ROLLBACK, atomic operations</div>
+                <div class="info-card"><strong>✅ JSONB & Full-Text Search</strong><br>Flexible schemas and powerful search capabilities</div>
+                <div class="info-card"><strong>✅ Dynamic Queries</strong><br>Pagination, filtering, sorting with query builder pattern</div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: Complete Database Schema (ER Diagram) -->
+        <div class="slide">
+            <h2>📊 Complete E-Commerce Schema</h2>
+            <div class="terminal">
+                <span class="comment">-- Core Tables Structure</span>
+                ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
+                │    users    │    │   products  │    │   orders    │
+                ├─────────────┤    ├─────────────┤    ├─────────────┤
+                │ id (PK)     │    │ id (PK)     │    │ id (PK)     │
+                │ email       │    │ name        │    │ user_id (FK)│
+                │ name        │    │ price       │    │ total       │
+                │ metadata    │    │ stock       │    │ status      │
+                │ created_at  │    │ attributes  │    │ created_at  │
+                └─────────────┘    │ search_vec  │    └─────────────┘
+                         │         └─────────────┘           │
+                         │                 │                 │
+                         └─────────────────┼─────────────────┘
+                                           │
+                                    ┌─────────────┐
+                                    │ order_items │
+                                    ├─────────────┤
+                                    │ id (PK)     │
+                                    │ order_id(FK)│
+                                    │ product_id  │
+                                    │ quantity    │
+                                    │ unit_price  │
+                                    └─────────────┘
+            </div>
+        </div>
+
+        <!-- SLIDE 4: Complete SQL CREATE TABLE Script -->
+        <div class="slide">
+            <h2>📝 Full Schema SQL (Run in PostgreSQL)</h2>
+            <div class="terminal">
+                <span class="sql-keyword">CREATE TABLE</span> users (<br>
+                &nbsp; id SERIAL <span class="sql-keyword">PRIMARY KEY</span>,<br>
+                &nbsp; email VARCHAR(255) <span class="sql-keyword">NOT NULL UNIQUE</span>,<br>
+                &nbsp; name VARCHAR(100) <span class="sql-keyword">NOT NULL</span>,<br>
+                &nbsp; metadata JSONB <span class="sql-keyword">DEFAULT</span> '{}',<br>
+                &nbsp; created_at TIMESTAMP <span class="sql-keyword">DEFAULT</span> CURRENT_TIMESTAMP<br>
+                );<br><br>
+                <span class="sql-keyword">CREATE TABLE</span> products (<br>
+                &nbsp; id SERIAL <span class="sql-keyword">PRIMARY KEY</span>,<br>
+                &nbsp; name VARCHAR(200) <span class="sql-keyword">NOT NULL</span>,<br>
+                &nbsp; price DECIMAL(10,2) <span class="sql-keyword">NOT NULL CHECK</span> (price >= 0),<br>
+                &nbsp; stock INT <span class="sql-keyword">NOT NULL DEFAULT</span> 0 <span class="sql-keyword">CHECK</span> (stock >= 0),<br>
+                &nbsp; attributes JSONB,<br>
+                &nbsp; search_vector TSVECTOR,<br>
+                &nbsp; created_at TIMESTAMP <span class="sql-keyword">DEFAULT</span> CURRENT_TIMESTAMP<br>
+                );<br><br>
+                <span class="sql-keyword">CREATE TABLE</span> orders (<br>
+                &nbsp; id SERIAL <span class="sql-keyword">PRIMARY KEY</span>,<br>
+                &nbsp; user_id INTEGER <span class="sql-keyword">REFERENCES</span> users(id) <span class="sql-keyword">ON DELETE CASCADE</span>,<br>
+                &nbsp; total DECIMAL(10,2) <span class="sql-keyword">NOT NULL</span>,<br>
+                &nbsp; status VARCHAR(50) <span class="sql-keyword">DEFAULT</span> 'pending',<br>
+                &nbsp; created_at TIMESTAMP <span class="sql-keyword">DEFAULT</span> CURRENT_TIMESTAMP<br>
+                );<br><br>
+                <span class="sql-keyword">CREATE TABLE</span> order_items (<br>
+                &nbsp; id SERIAL <span class="sql-keyword">PRIMARY KEY</span>,<br>
+                &nbsp; order_id INTEGER <span class="sql-keyword">REFERENCES</span> orders(id),<br>
+                &nbsp; product_id INTEGER <span class="sql-keyword">REFERENCES</span> products(id),<br>
+                &nbsp; quantity INT <span class="sql-keyword">NOT NULL CHECK</span> (quantity > 0),<br>
+                &nbsp; unit_price DECIMAL(10,2) <span class="sql-keyword">NOT NULL</span><br>
+                );
+            </div>
+        </div>
+
+        <!-- SLIDE 5: Relationships Explained -->
+        <div class="slide">
+            <h2>🔗 Database Relationships</h2>
+            <div class="card-grid">
+                <div class="info-card"><strong>One-to-Many (1:N)</strong><br>User → Orders<br>One user can have many orders. Foreign key on orders table (user_id).</div>
+                <div class="info-card"><strong>Many-to-Many (N:N)</strong><br>Orders ↔ Products (via order_items)<br>An order contains many products; a product appears in many orders.</div>
+                <div class="info-card"><strong>One-to-One (1:1)</strong><br>User → UserProfile (rare, use JSONB instead)</div>
+            </div>
+            <div class="terminal">
+                <span class="comment">-- Fetch user with all their orders (JOIN)</span>
+                SELECT u.name, o.id, o.total, o.status<br>
+                FROM users u<br>
+                JOIN orders o ON u.id = o.user_id<br>
+                WHERE u.id = $1;
+            </div>
+        </div>
+
+        <!-- SLIDE 6: Foreign Key Constraints -->
+        <div class="slide">
+            <h2>🔒 Foreign Key Constraints & Referential Integrity</h2>
+            <div class="definition">
+                <strong>Foreign Key:</strong> Ensures that a value in one table exists in another table. Prevents orphaned records.
+            </div>
+            <div class="terminal">
+                <span class="comment">-- With CASCADE: Delete user → automatically deletes all their orders</span>
+                user_id INTEGER REFERENCES users(id) ON DELETE CASCADE
+                
+                <span class="comment">-- With RESTRICT: Prevents deletion if child records exist</span>
+                user_id INTEGER REFERENCES users(id) ON DELETE RESTRICT
+                
+                <span class="comment">-- With SET NULL: Sets foreign key to NULL when parent deleted</span>
+                user_id INTEGER REFERENCES users(id) ON DELETE SET NULL
+            </div>
+            <div class="note">✅ Always use foreign keys in production — they prevent data corruption!</div>
+        </div>
+
+        <!-- SLIDE 7: Indexes for Performance -->
+        <div class="slide">
+            <h2>⚡ Indexes – Making Queries Fast</h2>
+            <div class="definition">
+                <strong>Index</strong> is like a book's index: it tells PostgreSQL where to find data without scanning every row.
+            </div>
+            <div class="terminal">
+                <span class="comment">-- Without index: Sequential scan (slow on large tables)</span>
+                SELECT * FROM products WHERE name = 'Laptop';  <span class="comment">-- scans ALL rows</span>
+                
+                <span class="comment">-- Create B-tree index (default, good for equality and range)</span>
+                CREATE INDEX idx_products_name ON products(name);
+                
+                <span class="comment">-- Composite index for multiple columns</span>
+                CREATE INDEX idx_orders_user_status ON orders(user_id, status);
+                
+                <span class="comment">-- Partial index (only index specific rows)</span>
+                CREATE INDEX idx_active_products ON products(price) WHERE stock > 0;
+            </div>
+            <div class="info-card">🚀 Indexes can speed up queries by 100x-1000x but add overhead on writes. Index only what you query!</div>
+        </div>
+
+        <!-- SLIDE 8: Check Constraints & Data Validation -->
+        <div class="slide">
+            <h2>✅ Check Constraints – Validate Data at Database Level</h2>
+            <div class="terminal">
+                <span class="comment">-- Ensure price is never negative</span>
+                price DECIMAL(10,2) CHECK (price >= 0)
+                
+                <span class="comment">-- Validate email format (basic)</span>
+                email VARCHAR(255) CHECK (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+                
+                <span class="comment">-- Ensure status is only one of allowed values</span>
+                status VARCHAR(50) CHECK (status IN ('pending', 'paid', 'shipped', 'delivered', 'cancelled'))
+                
+                <span class="comment">-- Complex check across columns</span>
+                ALTER TABLE orders ADD CONSTRAINT check_discount 
+                CHECK (discount_amount <= total)
+            </div>
+        </div>
+
+        <!-- SLIDE 9: Node.js + PostgreSQL Setup (pg library) -->
+        <div class="slide">
+            <h2>🟢 Setting up PostgreSQL in Express.js</h2>
+            <div class="terminal">
+                <span class="comment">// Install pg (node-postgres)</span>
+                npm install pg @types/pg
+                
+                <span class="comment">// src/db/pool.ts - Connection Pool</span>
+                import { Pool } from 'pg';
+                
+                const pool = new Pool({
+                &nbsp; host: process.env.DB_HOST || 'localhost',
+                &nbsp; port: parseInt(process.env.DB_PORT || '5432'),
+                &nbsp; database: process.env.DB_NAME || 'api_db',
+                &nbsp; user: process.env.DB_USER || 'api_user',
+                &nbsp; password: process.env.DB_PASSWORD || 'secret123',
+                &nbsp; max: 20,  <span class="comment">// max connections in pool</span>
+                &nbsp; idleTimeoutMillis: 30000,
+                });
+                
+                export default pool;
+            </div>
+        </div>
+
+        <!-- SLIDE 10: Basic CRUD with Raw SQL -->
+        <div class="slide">
+            <h2>📝 Basic CRUD Operations (Raw SQL)</h2>
+            <div class="terminal">
+                <span class="comment">// CREATE - Insert user</span>
+                const result = await pool.query(
+                &nbsp; 'INSERT INTO users (email, name) VALUES ($1, $2) RETURNING *',
+                &nbsp; ['john@example.com', 'John Doe']
+                );
+                
+                <span class="comment">// READ - Get all users</span>
+                const users = await pool.query('SELECT * FROM users');
+                
+                <span class="comment">// READ - Get user by ID</span>
+                const user = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
+                
+                <span class="comment">// UPDATE - Update user</span>
+                await pool.query('UPDATE users SET name = $1 WHERE id = $2', ['Jane', userId]);
+                
+                <span class="comment">// DELETE - Delete user</span>
+                await pool.query('DELETE FROM users WHERE id = $1', [userId]);
+            </div>
+            <div class="note">📌 <code>$1, $2, $3</code> are parameterized queries — prevents SQL injection!</div>
+        </div>
+
+        <!-- SLIDE 11: Transactions – ACID Compliance -->
+        <div class="slide">
+            <h2>🔄 Transactions – Atomic Operations</h2>
+            <div class="definition">
+                <strong>Transaction</strong> groups multiple SQL statements into a single all-or-nothing operation. Either all succeed, or none are applied.
+            </div>
+            <div class="terminal">
+                <span class="comment">// Creating an order with items (must be atomic!)</span>
+                const client = await pool.connect();<br>
+                try {<br>
+                &nbsp; await client.query('BEGIN');<br>
+                &nbsp; <br>
+                &nbsp; <span class="comment">// 1. Insert order</span><br>
+                &nbsp; const orderRes = await client.query(<br>
+                &nbsp;&nbsp; 'INSERT INTO orders (user_id, total) VALUES ($1, $2) RETURNING id',<br>
+                &nbsp;&nbsp; [userId, 150.00]<br>
+                &nbsp; );<br>
+                &nbsp; const orderId = orderRes.rows[0].id;<br>
+                &nbsp; <br>
+                &nbsp; <span class="comment">// 2. Insert order items</span><br>
+                &nbsp; for (const item of cart) {<br>
+                &nbsp;&nbsp; await client.query(<br>
+                &nbsp;&nbsp;&nbsp; 'INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES ($1, $2, $3, $4)',<br>
+                &nbsp;&nbsp;&nbsp; [orderId, item.productId, item.quantity, item.price]<br>
+                &nbsp;&nbsp; );<br>
+                &nbsp; }<br>
+                &nbsp; <br>
+                &nbsp; <span class="comment">// 3. Update product stock</span><br>
+                &nbsp; await client.query(<br>
+                &nbsp;&nbsp; 'UPDATE products SET stock = stock - $1 WHERE id = $2',<br>
+                &nbsp;&nbsp; [item.quantity, item.productId]<br>
+                &nbsp; );<br>
+                &nbsp; <br>
+                &nbsp; await client.query('COMMIT');  <span class="comment">// All succeeded → save</span>
+                } catch (error) {<br>
+                &nbsp; await client.query('ROLLBACK'); <span class="comment">// Any error → undo everything</span><br>
+                &nbsp; throw error;<br>
+                } finally {<br>
+                &nbsp; client.release();<br>
+                }
+            </div>
+        </div>
+
+        <!-- SLIDE 12: JSONB – Flexible Schema -->
+        <div class="slide">
+            <h2>📦 JSONB – Store Semi-Structured Data</h2>
+            <div class="definition">
+                <strong>JSONB</strong> is PostgreSQL's binary JSON format. Perfect for product attributes, user preferences, or any field that varies.
+            </div>
+            <div class="terminal">
+                <span class="comment">-- Insert product with attributes</span>
+                INSERT INTO products (name, price, attributes) VALUES (<br>
+                &nbsp; 'Gaming Laptop', 1299.99,<br>
+                &nbsp; '{"brand": "Asus", "ram": "16GB", "storage": "512GB SSD", "color": "black"}'::jsonb<br>
+                );
+                
+                <span class="comment">-- Query by JSONB field</span>
+                SELECT * FROM products WHERE attributes->>'brand' = 'Asus';
+                
+                <span class="comment">-- Update JSONB field</span>
+                UPDATE products SET attributes = attributes || '{"warranty": "2 years"}'::jsonb;
+                
+                <span class="comment">-- Index JSONB field for performance</span>
+                CREATE INDEX idx_products_brand ON products ((attributes->>'brand'));
+            </div>
+        </div>
+
+        <!-- SLIDE 13: Full-Text Search -->
+        <div class="slide">
+            <h2>🔍 Full-Text Search – Powerful Text Search</h2>
+            <div class="terminal">
+                <span class="comment">-- Create tsvector column (automatically updated)</span>
+                ALTER TABLE products ADD COLUMN search_vector TSVECTOR;
+                
+                <span class="comment">-- Update search_vector from name and description</span>
+                UPDATE products SET search_vector = 
+                &nbsp; setweight(to_tsvector('english', name), 'A') ||
+                &nbsp; setweight(to_tsvector('english', COALESCE(attributes->>'description', '')), 'B');
+                
+                <span class="comment">-- Create GIN index for fast search</span>
+                CREATE INDEX idx_products_search ON products USING GIN(search_vector);
+                
+                <span class="comment">-- Search query: find products with 'gaming' and 'laptop'</span>
+                SELECT * FROM products 
+                WHERE search_vector @@ to_tsquery('english', 'gaming & laptop')
+                ORDER BY ts_rank(search_vector, to_tsquery('english', 'gaming & laptop')) DESC;
+            </div>
+        </div>
+
+        <!-- SLIDE 14: Dynamic Query Builder – Pagination -->
+        <div class="slide">
+            <h2>📄 Dynamic Pagination with LIMIT/OFFSET</h2>
+            <div class="terminal">
+                <span class="comment">// Pagination helper</span>
+                interface PaginationParams {<br>
+                &nbsp; page: number;      <span class="comment">// 1-indexed page number</span><br>
+                &nbsp; limit: number;     <span class="comment">// items per page</span><br>
+                }<br><br>
+                async function getPaginatedProducts({ page, limit }: PaginationParams) {<br>
+                &nbsp; const offset = (page - 1) * limit;<br>
+                &nbsp; <br>
+                &nbsp; <span class="comment">// Get paginated data</span><br>
+                &nbsp; const data = await pool.query(<br>
+                &nbsp;&nbsp; 'SELECT * FROM products ORDER BY id LIMIT $1 OFFSET $2',<br>
+                &nbsp;&nbsp; [limit, offset]<br>
+                &nbsp; );<br>
+                &nbsp; <br>
+                &nbsp; <span class="comment">// Get total count for pagination metadata</span><br>
+                &nbsp; const total = await pool.query('SELECT COUNT(*) FROM products');<br>
+                &nbsp; <br>
+                &nbsp; return {<br>
+                &nbsp;&nbsp; data: data.rows,<br>
+                &nbsp;&nbsp; pagination: {<br>
+                &nbsp;&nbsp;&nbsp; page, limit,<br>
+                &nbsp;&nbsp;&nbsp; total: parseInt(total.rows[0].count),<br>
+                &nbsp;&nbsp;&nbsp; pages: Math.ceil(total.rows[0].count / limit)<br>
+                &nbsp;&nbsp; }<br>
+                &nbsp; };<br>
+                }
+            </div>
+        </div>
+
+        <!-- SLIDE 15: Dynamic Filtering (WHERE clause) -->
+        <div class="slide">
+            <h2>🔧 Dynamic Filtering – Building WHERE Conditions</h2>
+            <div class="terminal">
+                <span class="comment">// Filter builder with multiple optional filters</span>
+                interface ProductFilters {<br>
+                &nbsp; minPrice?: number;<br>
+                &nbsp; maxPrice?: number;<br>
+                &nbsp; brand?: string;<br>
+                &nbsp; inStock?: boolean;<br>
+                }<br><br>
+                function buildFilterQuery(filters: ProductFilters): { sql: string; params: any[] } {<br>
+                &nbsp; const conditions: string[] = [];<br>
+                &nbsp; const params: any[] = [];<br>
+                &nbsp; let paramIndex = 1;<br>
+                &nbsp; <br>
+                &nbsp; if (filters.minPrice !== undefined) {<br>
+                &nbsp;&nbsp; conditions.push(`price >= $${paramIndex++}`);<br>
+                &nbsp;&nbsp; params.push(filters.minPrice);<br>
+                &nbsp; }<br>
+                &nbsp; if (filters.maxPrice !== undefined) {<br>
+                &nbsp;&nbsp; conditions.push(`price <= $${paramIndex++}`);<br>
+                &nbsp;&nbsp; params.push(filters.maxPrice);<br>
+                &nbsp; }<br>
+                &nbsp; if (filters.brand) {<br>
+                &nbsp;&nbsp; conditions.push(`attributes->>'brand' = $${paramIndex++}`);<br>
+                &nbsp;&nbsp; params.push(filters.brand);<br>
+                &nbsp; }<br>
+                &nbsp; if (filters.inStock === true) {<br>
+                &nbsp;&nbsp; conditions.push(`stock > 0`);<br>
+                &nbsp; }<br>
+                &nbsp; <br>
+                &nbsp; const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';<br>
+                &nbsp; return { sql: whereClause, params };<br>
+                }
+            </div>
+        </div>
+
+        <!-- SLIDE 16: Dynamic Sorting (ORDER BY) -->
+        <div class="slide">
+            <h2>📊 Dynamic Sorting – Safe ORDER BY</h2>
+            <div class="terminal">
+                <span class="comment">// Allowed sort columns (whitelist for security)</span>
+                const ALLOWED_SORT_COLUMNS = ['id', 'name', 'price', 'stock', 'created_at'];<br>
+                const ALLOWED_SORT_DIRECTIONS = ['ASC', 'DESC'];<br><br>
+                
+                async function getProductsWithSorting(<br>
+                &nbsp; sortBy: string = 'id',<br>
+                &nbsp; sortOrder: 'ASC' | 'DESC' = 'ASC'<br>
+                ) {<br>
+                &nbsp; <span class="comment">// Validate inputs to prevent SQL injection</span><br>
+                &nbsp; if (!ALLOWED_SORT_COLUMNS.includes(sortBy)) {<br>
+                &nbsp;&nbsp; sortBy = 'id';<br>
+                &nbsp; }<br>
+                &nbsp; if (!ALLOWED_SORT_DIRECTIONS.includes(sortOrder.toUpperCase())) {<br>
+                &nbsp;&nbsp; sortOrder = 'ASC';<br>
+                &nbsp; }<br>
+                &nbsp; <br>
+                &nbsp; <span class="comment">// Use template literal ONLY after validation</span><br>
+                &nbsp; const query = `SELECT * FROM products ORDER BY ${sortBy} ${sortOrder}`;<br>
+                &nbsp; const result = await pool.query(query);<br>
+                &nbsp; return result.rows;<br>
+                }
+            </div>
+            <div class="warning">⚠️ NEVER interpolate user input directly into ORDER BY — use a whitelist!</div>
+        </div>
+
+        <!-- SLIDE 17: Complete Dynamic Query Service -->
+        <div class="slide">
+            <h2>🏗️ Complete Dynamic Query Service</h2>
+            <div class="terminal">
+                class ProductService {<br>
+                &nbsp; async findAll({<br>
+                &nbsp;&nbsp; page = 1,<br>
+                &nbsp;&nbsp; limit = 20,<br>
+                &nbsp;&nbsp; sortBy = 'id',<br>
+                &nbsp;&nbsp; sortOrder = 'ASC',<br>
+                &nbsp;&nbsp; filters = {}<br>
+                &nbsp; }) {<br>
+                &nbsp;&nbsp; const offset = (page - 1) * limit;<br>
+                &nbsp;&nbsp; const { sql: whereClause, params: filterParams } = this.buildFilter(filters);<br>
+                &nbsp;&nbsp; <br>
+                &nbsp;&nbsp; <span class="comment">// Build final query</span><br>
+                &nbsp;&nbsp; const query = `<br>
+                &nbsp;&nbsp;&nbsp; SELECT * FROM products<br>
+                &nbsp;&nbsp;&nbsp; ${whereClause}<br>
+                &nbsp;&nbsp;&nbsp; ORDER BY ${this.validateSortColumn(sortBy)} ${this.validateSortOrder(sortOrder)}<br>
+                &nbsp;&nbsp;&nbsp; LIMIT $${filterParams.length + 1} OFFSET $${filterParams.length + 2}<br>
+                &nbsp;&nbsp; `;<br>
+                &nbsp;&nbsp; <br>
+                &nbsp;&nbsp; const params = [...filterParams, limit, offset];<br>
+                &nbsp;&nbsp; const result = await pool.query(query, params);<br>
+                &nbsp;&nbsp; const countResult = await pool.query(`SELECT COUNT(*) FROM products ${whereClause}`, filterParams);<br>
+                &nbsp;&nbsp; <br>
+                &nbsp;&nbsp; return {<br>
+                &nbsp;&nbsp;&nbsp; data: result.rows,<br>
+                &nbsp;&nbsp;&nbsp; meta: { page, limit, total: parseInt(countResult.rows[0].count) }<br>
+                &nbsp;&nbsp; };<br>
+                &nbsp; }<br>
+                }
+            </div>
+        </div>
+
+        <!-- SLIDE 18: Raw SQL for Complex Reporting -->
+        <div class="slide">
+            <h2>📈 Raw SQL – Complex Reporting Queries</h2>
+            <div class="terminal">
+                <span class="comment">-- Monthly sales report with JOINs and aggregation</span>
+                SELECT<br>
+                &nbsp; DATE_TRUNC('month', o.created_at) as month,<br>
+                &nbsp; COUNT(DISTINCT o.id) as total_orders,<br>
+                &nbsp; SUM(o.total) as revenue,<br>
+                &nbsp; COUNT(DISTINCT o.user_id) as unique_customers,<br>
+                &nbsp; AVG(o.total) as avg_order_value<br>
+                FROM orders o<br>
+                WHERE o.status = 'delivered'<br>
+                AND o.created_at >= NOW() - INTERVAL '6 months'<br>
+                GROUP BY DATE_TRUNC('month', o.created_at)<br>
+                ORDER BY month DESC;
+                
+                <span class="comment">-- Top selling products with window functions</span>
+                SELECT<br>
+                &nbsp; p.name,<br>
+                &nbsp; SUM(oi.quantity) as total_sold,<br>
+                &nbsp; RANK() OVER (ORDER BY SUM(oi.quantity) DESC) as rank<br>
+                FROM order_items oi<br>
+                JOIN products p ON oi.product_id = p.id<br>
+                GROUP BY p.id<br>
+                ORDER BY total_sold DESC<br>
+                LIMIT 10;
+            </div>
+        </div>
+
+        <!-- SLIDE 19: N+1 Query Problem & Solution (JOIN) -->
+        <div class="slide">
+            <h2>⚠️ N+1 Query Problem – Solved with JOIN</h2>
+            <div class="definition">
+                <strong>N+1 Problem:</strong> Fetching N orders, then N separate queries for each order's items.
+            </div>
+            <div class="terminal">
+                <span class="comment">// ❌ BAD: 1 query for orders + N queries for items = N+1 queries</span>
+                const orders = await pool.query('SELECT * FROM orders WHERE user_id = $1', [userId]);<br>
+                for (const order of orders.rows) {<br>
+                &nbsp; order.items = await pool.query('SELECT * FROM order_items WHERE order_id = $1', [order.id]);<br>
+                }<br><br>
+                <span class="comment">// ✅ GOOD: Single JOIN query fetches everything</span>
+                const result = await pool.query(`<br>
+                &nbsp; SELECT o.*, oi.*, p.name as product_name<br>
+                &nbsp; FROM orders o<br>
+                &nbsp; LEFT JOIN order_items oi ON o.id = oi.order_id<br>
+                &nbsp; LEFT JOIN products p ON oi.product_id = p.id<br>
+                &nbsp; WHERE o.user_id = $1<br>
+                `, [userId]);
+            </div>
+        </div>
+
+        <!-- SLIDE 20: Express Route with Dynamic Query -->
+        <div class="slide">
+            <h2>🛣️ Express Route – Full Dynamic Endpoint</h2>
+            <div class="terminal">
+                <span class="comment">// GET /api/v1/products?page=2&limit=10&sortBy=price&sortOrder=DESC&minPrice=50&brand=Asus</span>
+                app.get('/api/v1/products', async (req, res) => {<br>
+                &nbsp; try {<br>
+                &nbsp;&nbsp; const {<br>
+                &nbsp;&nbsp;&nbsp; page = 1,<br>
+                &nbsp;&nbsp;&nbsp; limit = 20,<br>
+                &nbsp;&nbsp;&nbsp; sortBy = 'id',<br>
+                &nbsp;&nbsp;&nbsp; sortOrder = 'ASC',<br>
+                &nbsp;&nbsp;&nbsp; minPrice,<br>
+                &nbsp;&nbsp;&nbsp; maxPrice,<br>
+                &nbsp;&nbsp;&nbsp; brand,<br>
+                &nbsp;&nbsp;&nbsp; inStock,<br>
+                &nbsp;&nbsp;&nbsp; search  <span class="comment">// full-text search term</span><br>
+                &nbsp;&nbsp; } = req.query;<br>
+                &nbsp;&nbsp; <br>
+                &nbsp;&nbsp; const filters = { minPrice, maxPrice, brand, inStock: inStock === 'true' };<br>
+                &nbsp;&nbsp; <br>
+                &nbsp;&nbsp; let searchCondition = '';<br>
+                &nbsp;&nbsp; let searchParams: any[] = [];<br>
+                &nbsp;&nbsp; <br>
+                &nbsp;&nbsp; if (search) {<br>
+                &nbsp;&nbsp;&nbsp; searchCondition = `AND search_vector @@ to_tsquery('english', $1)`;<br>
+                &nbsp;&nbsp;&nbsp; searchParams = [search.split(' ').join(' & ')];<br>
+                &nbsp;&nbsp; }<br>
+                &nbsp;&nbsp; <br>
+                &nbsp;&nbsp; const result = await productService.findAll({<br>
+                &nbsp;&nbsp;&nbsp; page: Number(page),<br>
+                &nbsp;&nbsp;&nbsp; limit: Number(limit),<br>
+                &nbsp;&nbsp;&nbsp; sortBy: sortBy as string,<br>
+                &nbsp;&nbsp;&nbsp; sortOrder: sortOrder as 'ASC' | 'DESC',<br>
+                &nbsp;&nbsp;&nbsp; filters,<br>
+                &nbsp;&nbsp;&nbsp; searchCondition,<br>
+                &nbsp;&nbsp;&nbsp; searchParams<br>
+                &nbsp;&nbsp; });<br>
+                &nbsp;&nbsp; <br>
+                &nbsp;&nbsp; res.json({ success: true, ...result });<br>
+                &nbsp; } catch (error) {<br>
+                &nbsp;&nbsp; res.status(500).json({ error: error.message });<br>
+                &nbsp; }<br>
+                });
+            </div>
+        </div>
+
+        <!-- SLIDE 21: Cursor-Based Pagination (Better than OFFSET) -->
+        <div class="slide">
+            <h2>🔄 Cursor-Based Pagination for Large Datasets</h2>
+            <div class="definition">
+                <strong>Problem with OFFSET:</strong> As offset grows large (e.g., page 1000), performance degrades because database still skips rows.
+            </div>
+            <div class="terminal">
+                <span class="comment">// Cursor-based pagination using WHERE on indexed column</span>
+                async function getProductsCursor(cursor: number | null, limit: number) {<br>
+                &nbsp; let query = 'SELECT * FROM products ';<br>
+                &nbsp; const params: any[] = [];<br>
+                &nbsp; <br>
+                &nbsp; if (cursor) {<br>
+                &nbsp;&nbsp; query += 'WHERE id > $1 ';<br>
+                &nbsp;&nbsp; params.push(cursor);<br>
+                &nbsp; }<br>
+                &nbsp; <br>
+                &nbsp; query += `ORDER BY id LIMIT $${params.length + 1}`;<br>
+                &nbsp; params.push(limit + 1);  <span class="comment">// Fetch one extra to know if more exist</span>
+                &nbsp; <br>
+                &nbsp; const result = await pool.query(query, params);<br>
+                &nbsp; const hasNextPage = result.rows.length > limit;<br>
+                &nbsp; const data = result.rows.slice(0, limit);<br>
+                &nbsp; const nextCursor = hasNextPage ? data[data.length - 1].id : null;<br>
+                &nbsp; <br>
+                &nbsp; return { data, nextCursor, hasNextPage };<br>
+                }
+            </div>
+        </div>
+
+        <!-- SLIDE 22: Migration Management (Raw SQL) -->
+        <div class="slide">
+            <h2>📦 Database Migrations – Version Control for Schema</h2>
+            <div class="terminal">
+                <span class="comment">-- migrations/001_create_users_table.sql</span>
+                CREATE TABLE IF NOT EXISTS users (<br>
+                &nbsp; id SERIAL PRIMARY KEY,<br>
+                &nbsp; email VARCHAR(255) NOT NULL UNIQUE,<br>
+                &nbsp; name VARCHAR(100) NOT NULL,<br>
+                &nbsp; created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP<br>
+                );
+                
+                <span class="comment">-- migrations/002_add_phone_to_users.sql</span>
+                ALTER TABLE users ADD COLUMN phone VARCHAR(20);
+                
+                <span class="comment">-- Simple migration runner</span>
+                async function runMigrations() {<br>
+                &nbsp; await pool.query(`<br>
+                &nbsp;&nbsp; CREATE TABLE IF NOT EXISTS migrations (<br>
+                &nbsp;&nbsp;&nbsp; id SERIAL PRIMARY KEY,<br>
+                &nbsp;&nbsp;&nbsp; name VARCHAR(255) NOT NULL UNIQUE,<br>
+                &nbsp;&nbsp;&nbsp; executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP<br>
+                &nbsp;&nbsp; )`);<br>
+                &nbsp; <br>
+                &nbsp; const { rows } = await pool.query('SELECT name FROM migrations');<br>
+                &nbsp; const executed = new Set(rows.map(r => r.name));<br>
+                &nbsp; <br>
+                &nbsp; const migrationFiles = fs.readdirSync('./migrations').sort();<br>
+                &nbsp; for (const file of migrationFiles) {<br>
+                &nbsp;&nbsp; if (!executed.has(file)) {<br>
+                &nbsp;&nbsp;&nbsp; const sql = fs.readFileSync(`./migrations/${file}`, 'utf8');<br>
+                &nbsp;&nbsp;&nbsp; await pool.query(sql);<br>
+                &nbsp;&nbsp;&nbsp; await pool.query('INSERT INTO migrations (name) VALUES ($1)', [file]);<br>
+                &nbsp;&nbsp;&nbsp; console.log(`Migrated: ${file}`);<br>
+                &nbsp;&nbsp; }<br>
+                &nbsp; }<br>
+                }
+            </div>
+        </div>
+
+        <!-- SLIDE 23: EXPLAIN ANALYZE – Query Optimization -->
+        <div class="slide">
+            <h2>🔬 EXPLAIN ANALYZE – Understanding Query Performance</h2>
+            <div class="terminal">
+                <span class="comment">-- See how PostgreSQL executes your query</span>
+                EXPLAIN ANALYZE SELECT * FROM products WHERE price < 100;
+                
+                <span class="comment">-- Output shows: Seq Scan (slow) vs Index Scan (fast)</span>
+                <span class="comment">-- If you see "Seq Scan", add an index!</span>
+                
+                <span class="comment">-- Check if index is being used</span>
+                EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM products WHERE name ILIKE 'laptop%';
+            </div>
+            <div class="info-card">🚀 Always run EXPLAIN ANALYZE on slow queries before optimizing!</div>
+        </div>
+
+        <!-- SLIDE 24: Connection Pooling Best Practices -->
+        <div class="slide">
+            <h2>🔌 Connection Pooling – Manage Database Connections</h2>
+            <div class="terminal">
+                <span class="comment">// src/db/pool.ts – Production configuration</span>
+                const pool = new Pool({<br>
+                &nbsp; host: process.env.DB_HOST,<br>
+                &nbsp; max: 20,           <span class="comment">// Maximum connections in pool</span><br>
+                &nbsp; idleTimeoutMillis: 30000,  <span class="comment">// Close idle connections after 30s</span><br>
+                &nbsp; connectionTimeoutMillis: 2000,  <span class="comment">// Fail fast if cannot connect</span><br>
+                &nbsp; allowExitOnIdle: true<br>
+                });<br><br>
+                
+                <span class="comment">// Always acquire and release</span>
+                app.use(async (req, res, next) => {<br>
+                &nbsp; req.dbClient = await pool.connect();<br>
+                &nbsp; res.on('finish', () => req.dbClient.release());<br>
+                &nbsp; next();<br>
+                });
+            </div>
+        </div>
+
+        <!-- SLIDE 25: Prepared Statements for Performance -->
+        <div class="slide">
+            <h2>⚡ Prepared Statements – Reuse Query Plans</h2>
+            <div class="terminal">
+                <span class="comment">// PostgreSQL automatically prepares parameterized queries after 5 executions</span>
+                <span class="comment">// But you can explicitly prepare for complex queries</span>
+                
+                <span class="comment">// Prepare statement (once)</span>
+                await pool.query('PREPARE get_user_by_email (text) AS SELECT * FROM users WHERE email = $1');
+                
+                <span class="comment">// Execute prepared statement (many times)</span>
+                const result = await pool.query('EXECUTE get_user_by_email($1)', ['john@example.com']);
+                
+                <span class="comment">// Deallocate when done</span>
+                await pool.query('DEALLOCATE get_user_by_email');
+            </div>
+            <div class="note">📌 Prepared statements are 20-30% faster for repeated queries!</div>
+        </div>
+
+        <!-- SLIDE 26: Full Lab Exercise -->
+        <div class="slide">
+            <h2>🧪 Lab: Build Complete Product API</h2>
+            <div class="lab-box" style="background:#0e2a2a; border-left:5px solid #2ecc71; border-radius:16px; padding:1.2rem;">
+                <h3>Lab Tasks (2 hours)</h3>
+                <ol style="margin-left: 1.2rem; line-height: 1.8;">
+                    <li>Run all CREATE TABLE scripts from Slide 4</li>
+                    <li>Create indexes on: email (users), price (products), user_id+status (orders)</li>
+                    <li>Implement Express route: GET /api/v1/products with pagination, filtering, sorting</li>
+                    <li>Implement POST /api/v1/orders with transaction (insert order, items, update stock)</li>
+                    <li>Add JSONB field to products: store attributes (brand, color, weight)</li>
+                    <li>Add full-text search for products by name</li>
+                    <li>Write a raw SQL report: monthly revenue by product category</li>
+                    <li>Use EXPLAIN ANALYZE to verify indexes are being used</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- SLIDE 27: Testing Dynamic Queries -->
+        <div class="slide">
+            <h2>🧪 Testing Your API Endpoints</h2>
+            <div class="terminal">
+                <span class="comment"># Test pagination</span>
+                curl "http://localhost:3000/api/v1/products?page=2&limit=5"
+                
+                <span class="comment"># Test filtering</span>
+                curl "http://localhost:3000/api/v1/products?minPrice=50&maxPrice=200"
+                
+                <span class="comment"># Test sorting</span>
+                curl "http://localhost:3000/api/v1/products?sortBy=price&sortOrder=DESC"
+                
+                <span class="comment"># Test JSONB query</span>
+                curl "http://localhost:3000/api/v1/products?brand=Apple"
+                
+                <span class="comment"># Test full-text search</span>
+                curl "http://localhost:3000/api/v1/products?search=gaming laptop"
+                
+                <span class="comment"># Test order creation (transaction)</span>
+                curl -X POST http://localhost:3000/api/v1/orders \<br>
+                &nbsp; -H "Content-Type: application/json" \<br>
+                &nbsp; -d '{"userId":1,"items":[{"productId":1,"quantity":2}]}'
+            </div>
+        </div>
+
+        <!-- SLIDE 28: Common Errors & Solutions -->
+        <div class="slide">
+            <h2>🛠️ Troubleshooting PostgreSQL in Express</h2>
+            <table>
+                <tr><th>Error</th><th>Solution</th></tr>
+                <tr><td><code>relation "users" does not exist</code></th><td>Run migrations first, check schema name, verify table exists with \dt</tr>
+                <tr><td><code>deadlock detected</code></td><td>Transaction ordering issue. Always access tables in same order across transactions</td></tr>
+                <tr><td><code>too many connections</code></td><td>Release clients properly or increase pool max. Always client.release()</td></tr>
+                <tr><td><code>invalid input syntax for type jsonb</code></td><td>Ensure you're passing valid JSON. Use JSON.stringify()</td></tr>
+                <tr><td><code>full-text search returns nothing</code></td><td>Check tsvector was created. Run to_tsvector() manually to test</td></tr>
+            </table>
+        </div>
+
+        <!-- SLIDE 29: Performance Checklist -->
+        <div class="slide">
+            <h2>✅ PostgreSQL Performance Checklist</h2>
+            <div class="card-grid">
+                <div class="info-card">🔑 Primary keys on every table</div>
+                <div class="info-card">📇 Indexes on all WHERE/JOIN/ORDER BY columns</div>
+                <div class="info-card">🔍 Use EXPLAIN ANALYZE before/after adding indexes</div>
+                <div class="info-card">📦 JSONB for flexible schemas (with GIN indexes)</div>
+                <div class="info-card">🔗 JOIN instead of N+1 queries</div>
+                <div class="info-card">🔄 Cursor pagination for large tables (>100k rows)</div>
+                <div class="info-card">📝 Prepared statements for repeated queries</div>
+                <div class="info-card">🔌 Connection pooling with proper release</div>
+            </div>
+        </div>
+
+        <!-- SLIDE 30: Homework & Next Steps -->
+        <div class="slide">
+            <h2>📚 Day 2 Homework</h2>
+            <div class="note">
+                <strong>Required (Submit before Day 3):</strong><br>
+                1. Complete the Product API with pagination, filtering (price range, brand), and sorting<br>
+                2. Implement order creation endpoint with FULL transaction (order + items + stock update)<br>
+                3. Add JSONB metadata to users table (store preferences like 'theme', 'notifications')<br>
+                4. Implement full-text search on products by name and description<br>
+                5. Write a raw SQL query that shows top 5 customers by total spent<br>
+                6. Add EXPLAIN ANALYZE output for your slowest query and create missing indexes<br>
+                7. Push all code to your GitHub monorepo
+            </div>
+            <div class="terminal" style="margin-top: 1rem;">
+                <span class="prompt">🎉 Great work! Tomorrow: Authentication (JWT, Refresh Tokens, RBAC)</span>
+            </div>
+            <div class="info-card" style="margin-top: 1rem;">
+                <strong>📖 Resources:</strong><br>
+                • PostgreSQL Docs: https://www.postgresql.org/docs/<br>
+                • node-postgres (pg) docs: https://node-postgres.com/<br>
+                • PostgreSQL Performance Guide: https://wiki.postgresql.org/wiki/Performance_Optimization
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-buttons">
+        <button class="nav-circle" id="prevBtn">◀</button>
+        <button class="nav-circle" id="nextBtn">▶</button>
+    </div>
+    <div class="counter-badge" id="slideCounter">1 / 30</div>
+</div>
+
+<script>
+    (function() {
+        const container = document.getElementById('slidesContainer');
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const counterSpan = document.getElementById('slideCounter');
+        let current = 0;
+        const total = slides.length;
+
+        function update() {
+            container.style.transform = `translateX(-${current * 100}%)`;
+            counterSpan.innerText = `${current+1} / ${total}`;
+        }
+        function next() { if (current < total-1) { current++; update(); } }
+        function prev() { if (current > 0) { current--; update(); } }
+        prevBtn.addEventListener('click', prev);
+        nextBtn.addEventListener('click', next);
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') next();
+            if (e.key === 'ArrowLeft') prev();
+        });
+        let touchStart = 0;
+        container.addEventListener('touchstart', (e) => { touchStart = e.touches[0].clientX; });
+        container.addEventListener('touchend', (e) => {
+            if (!touchStart) return;
+            const diff = e.changedTouches[0].clientX - touchStart;
+            if (Math.abs(diff) > 50) diff > 0 ? prev() : next();
+            touchStart = 0;
+        });
+        update();
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Day 1: Enterprise API Engineering – Express.js + Spring Boot (30 Slides)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            background: #0a0e1a;
+            height: 100vh;
+            overflow: hidden;
+            color: #eef2ff;
+        }
+
+        .presentation {
+            height: 100vh;
+            background: linear-gradient(135deg, #0c1122 0%, #111827 100%);
+        }
+
+        .slides-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        .slide {
+            flex: 0 0 100%;
+            overflow-y: auto;
+            padding: 2rem 2.5rem;
+            scrollbar-width: thin;
+        }
+
+        .slide::-webkit-scrollbar { width: 6px; }
+        .slide::-webkit-scrollbar-track { background: #1e293b; border-radius: 8px; }
+        .slide::-webkit-scrollbar-thumb { background: #2ecc71; border-radius: 8px; }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff, #5ee0a0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 1.5rem 0 1rem;
+            border-left: 6px solid #2ecc71;
+            padding-left: 1.2rem;
+            color: #d1fae5;
+        }
+
+        h3 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin: 1.2rem 0 0.6rem;
+            color: #a7f3d0;
+        }
+
+        .terminal {
+            background: #0a0f1c;
+            border-radius: 1rem;
+            padding: 1rem 1.3rem;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            border: 1px solid #2ecc7140;
+            margin: 1rem 0;
+            overflow-x: auto;
+        }
+
+        .prompt { color: #6ee7b7; }
+        .cmd { color: #fbbf24; }
+        .comment { color: #6b9e7a; }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.2rem;
+            margin: 1.5rem 0;
+        }
+
+        .info-card {
+            background: rgba(18, 24, 38, 0.8);
+            border-radius: 1rem;
+            padding: 1.2rem;
+            border-left: 3px solid #2ecc71;
+            transition: 0.2s;
+        }
+        .info-card:hover { background: #1e2a3a; transform: translateY(-2px); }
+
+        .principle-card {
+            background: #0f1820;
+            border-radius: 1rem;
+            padding: 1.2rem;
+            margin: 0.8rem 0;
+            border-left: 4px solid #f39c12;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #10151f;
+            border-radius: 1rem;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+        th, td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #2d3748;
+        }
+        th { background: #1e2a2f; color: #bef5e1; }
+        tr:hover { background: #1a2533; }
+        code {
+            background: #1e2a2f;
+            padding: 0.2rem 0.5rem;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #facc15;
+        }
+        .badge {
+            background: #1e382f;
+            padding: 0.2rem 0.9rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .note {
+            background: #111c28;
+            border-radius: 12px;
+            padding: 0.8rem 1.2rem;
+            margin: 1rem 0;
+            border-left: 4px solid #f39c12;
+        }
+        .warning {
+            background: #2d1a1a;
+            border-left-color: #e74c3c;
+        }
+        .definition {
+            background: #0e1a1a;
+            border-radius: 12px;
+            padding: 1rem;
+            margin: 0.8rem 0;
+        }
+        .nav-buttons {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 2rem;
+            display: flex;
+            gap: 0.8rem;
+            z-index: 200;
+        }
+        .nav-circle {
+            background: #1f2a36e6;
+            backdrop-filter: blur(8px);
+            width: 48px;
+            height: 48px;
+            border-radius: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            cursor: pointer;
+            border: none;
+            color: white;
+            transition: 0.2s;
+        }
+        .nav-circle:hover { background: #2ecc71; transform: scale(1.05); }
+        .counter-badge {
+            position: fixed;
+            bottom: 1.5rem;
+            left: 2rem;
+            background: #0f172ad9;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            backdrop-filter: blur(4px);
+            z-index: 200;
+        }
+        @media (max-width: 700px) {
+            .slide { padding: 1.2rem; }
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.4rem; }
+        }
+        .success { color: #2ecc71; }
+        .danger { color: #e74c3c; }
+    </style>
+</head>
+<body>
+<div class="presentation">
+    <div class="slides-wrapper" id="slidesContainer">
+        <!-- SLIDE 1: TITLE -->
+        <div class="slide" style="display: flex; flex-direction: column; justify-content: center; text-align: center; background: radial-gradient(circle at 10% 30%, #0c1222, #0b2d1f);">
+            <div style="font-size: 4rem;">🏢🚀</div>
+            <h1>Day 1: Enterprise API Engineering</h1>
+            <p style="font-size: 1.2rem; max-width: 750px; margin: 0 auto;">Express.js + TypeScript + Prisma + Spring Boot + PostgreSQL | Zero to Production-Ready</p>
+            <div class="info-card" style="max-width: 700px; margin: 2rem auto; background: #0a1620cc;">
+                <p>🎯 30 detailed slides • Beginner-friendly • Every concept explained with examples</p>
+                <p>📦 What is an Enterprise API? Why Express.js? How to build scalable backends with Node + Java?</p>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: What is an Enterprise API? -->
+        <div class="slide">
+            <h2>🏢 What is an Enterprise API?</h2>
+            <div class="definition">
+                <strong>Definition:</strong> An Enterprise API is an application programming interface built to handle <strong>mission-critical business operations</strong> at scale — supporting thousands of concurrent users, high security standards, regulatory compliance, and 99.9%+ uptime.
+            </div>
+            <div class="card-grid">
+                <div class="info-card"><strong>🏦 Examples:</strong><br>• Stripe payment API → processes billions in transactions<br>• Netflix API → serves 200M+ subscribers<br>• Uber API → handles millions of rides/day</div>
+                <div class="info-card"><strong>🔑 Key characteristics:</strong><br>• High availability (99.99%)<br>• Strong security (JWT, OAuth2)<br>• Horizontal scalability<br>• Audit logging & compliance</div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: Why Enterprises Need Modern APIs -->
+        <div class="slide">
+            <h2>📈 Why Enterprises Are Moving to Modern APIs</h2>
+            <div class="terminal">
+                <span class="comment">// The Old Way (Monolithic, fragile)</span><br>
+                A single codebase handles UI, business logic, database – any small change breaks everything.
+                
+                <span class="comment">// The Enterprise API Way (Modern, robust)</span><br>
+                Separate backend services → frontend teams, mobile teams, partner teams all use SAME API.
+            </div>
+            <div class="card-grid">
+                <div class="info-card">✅ Business Agility – Launch new features faster</div>
+                <div class="info-card">✅ Integration Ecosystem – Partners can integrate via API</div>
+                <div class="info-card">✅ Digital Transformation – Unlock data across departments</div>
+                <div class="info-card">✅ Cost Efficiency – Scale only what needs scaling</div>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: Top 5 Challenges in Enterprise API Development -->
+        <div class="slide">
+            <h2>⚠️ Core Issues in Enterprise API Engineering</h2>
+            <div class="principle-card"><strong>1. Scalability Under Load</strong><br>Your API works for 10 users, but crashes at 10,000 concurrent requests.</div>
+            <div class="principle-card"><strong>2. Security Vulnerabilities</strong><br>JWT token theft, SQL injection, Rate limiting bypass.</div>
+            <div class="principle-card"><strong>3. API Versioning & Breaking Changes</strong><br>Mobile apps break when backend changes.</div>
+            <div class="principle-card"><strong>4. Database Performance</strong><br>N+1 queries, missing indexes → slow responses.</div>
+            <div class="principle-card"><strong>5. Observability & Debugging</strong><br>Production error but no logs → cannot debug.</div>
+            <div class="note">📌 This 2-week course solves ALL these challenges systematically.</div>
+        </div>
+
+        <!-- SLIDE 5: Enterprise API Success Formula -->
+        <div class="slide">
+            <h2>🏆 Enterprise API Success Formula</h2>
+            <div class="card-grid">
+                <div class="info-card"><strong>🔐 Security</strong><br>JWT + Refresh Tokens, RBAC, Rate Limiting</div>
+                <div class="info-card"><strong>⚡ Performance</strong><br>Redis Caching, DB Indexes, Connection Pooling</div>
+                <div class="info-card"><strong>🧪 Reliability</strong><br>Unit & E2E Tests, Error Handling, Logging</div>
+                <div class="info-card"><strong>📐 Architecture</strong><br>Monorepo, Clean Architecture, OpenAPI</div>
+                <div class="info-card"><strong>🐳 DevOps</strong><br>Docker, Docker Compose, Load Balancing</div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: Day 1 Focus – Foundation -->
+        <div class="slide">
+            <h2>📌 Day 1: Building the Enterprise Foundation</h2>
+            <ul style="margin-left: 1.5rem; line-height: 2rem;">
+                <li>✔ Understand REST principles deeply (stateless, cacheable, layered)</li>
+                <li>✔ Monorepo setup for polyglot development (Express + Spring together)</li>
+                <li>✔ Express.js + TypeScript enterprise patterns</li>
+                <li>✔ Prisma ORM – modern database access for Node.js</li>
+                <li>✔ Spring Boot fundamentals & JPA/Hibernate</li>
+                <li>✔ PostgreSQL setup and connection from both frameworks</li>
+                <li>✔ First CRUD endpoints and health checks</li>
+            </ul>
+        </div>
+
+        <!-- SLIDE 7: REST – The Backbone of Web APIs -->
+        <div class="slide">
+            <h2>🌐 REST – The 6 Constraints</h2>
+            <div class="definition">
+                REST (Representational State Transfer) is an architectural style with 6 constraints.
+            </div>
+            <div class="card-grid">
+                <div class="info-card">1️⃣ Client-Server – separation of concerns</div>
+                <div class="info-card">2️⃣ Stateless – no client context on server</div>
+                <div class="info-card">3️⃣ Cacheable – responses define cacheability</div>
+                <div class="info-card">4️⃣ Uniform Interface – consistent resource naming</div>
+                <div class="info-card">5️⃣ Layered System – proxies, gateways</div>
+                <div class="info-card">6️⃣ Code-on-Demand (optional)</div>
+            </div>
+        </div>
+
+        <!-- SLIDE 8: Stateless Explained with Analogy -->
+        <div class="slide">
+            <h2>📌 REST Stateless – ATM Analogy</h2>
+            <div class="principle-card">
+                <strong>❌ Stateful (bad for scaling):</strong> Bank clerk remembers your face. After you withdraw $100, clerk remembers you. If clerk goes to lunch, new clerk doesn't know you → start over.
+            </div>
+            <div class="principle-card">
+                <strong>✅ Stateless (good for scaling):</strong> You show your ID card (JWT token) at EVERY transaction. Any clerk can serve you. Clerks can be added/removed without breaking.
+            </div>
+            <div class="terminal">
+                GET /api/orders<br>
+                Authorization: Bearer eyJhbGciOiJIUzI1NiIs... (JWT token containing user ID)
+            </div>
+        </div>
+
+        <!-- SLIDE 9: Cacheable – Performance Multiplier -->
+        <div class="slide">
+            <h2>📌 Cacheable – Making APIs 100x Faster</h2>
+            <div class="definition">
+                <strong>Problem:</strong> Product catalog endpoint hit 10,000 times/sec → database overload.
+            </div>
+            <div class="terminal">
+                GET /api/v1/products<br>
+                Response Headers:<br>
+                Cache-Control: public, max-age=3600   <span class="comment">// Cache for 1 hour</span><br>
+                ETag: "abc123"
+            </div>
+            <div class="info-card">🚀 Result: After first request, subsequent requests return from cache → response time from 200ms to 2ms.</div>
+        </div>
+
+        <!-- SLIDE 10: HTTP Methods Table -->
+        <div class="slide">
+            <h2>📌 Uniform Interface – HTTP Methods</h2>
+            <table>
+                <tr><th>Method</th><th>Purpose</th><th>Example</th><th>Idempotent?</th></tr>
+                <tr><td>GET</th><td>Retrieve</td><td>GET /products/42</td><td>Yes</td></tr>
+                <tr><td>POST</td><td>Create</td><td>POST /products</td><td>No</td></tr>
+                <tr><td>PUT</td><td>Full update</td><td>PUT /products/42</td><td>Yes</td></tr>
+                <tr><td>PATCH</td><td>Partial update</td><td>PATCH /products/42</td><td>No</td></tr>
+                <tr><td>DELETE</td><td>Remove</td><td>DELETE /products/42</td><td>Yes</td></tr>
+            </table>
+            <div class="note">Idempotent = making same request multiple times produces same result.</div>
+        </div>
+
+        <!-- SLIDE 11: API Versioning Strategies -->
+        <div class="slide">
+            <h2>🔄 API Versioning for Enterprises</h2>
+            <div class="terminal">
+                <span class="comment">// URI Path Versioning (Most Common)</span><br>
+                https://api.company.com/v1/users<br>
+                https://api.company.com/v2/users
+                
+                <span class="comment">// Header Versioning</span><br>
+                GET /users<br>
+                Accept: application/vnd.company.v2+json
+            </div>
+            <div class="note">Enterprise practice: Maintain v1 for 12-18 months after v2 release.</div>
+        </div>
+
+        <!-- SLIDE 12: Monorepo Architecture Explained -->
+        <div class="slide">
+            <h2>🏗️ Monorepo – Single Repository, Multiple Projects</h2>
+            <div class="definition">
+                <strong>Monorepo = Mono (single) + Repository</strong> – One Git repo containing Express API, Spring API, shared configs.
+            </div>
+            <div class="terminal">
+                enterprise-api/<br>
+                ├── apps/<br>
+                │   ├── express-api/     <span class="comment"># Node.js + Express + TypeScript</span><br>
+                │   └── spring-api/      <span class="comment"># Spring Boot + Java</span><br>
+                ├── docker/<br>
+                │   ├── Dockerfile.express<br>
+                │   └── Dockerfile.spring<br>
+                ├── docker-compose.yml<br>
+                └── package.json (workspace root)
+            </div>
+            <div class="info-card">✅ One clone gets everything. Shared CI/CD. Atomic commits across both codebases.</div>
+        </div>
+
+        <!-- SLIDE 13: Why Express.js for Enterprise? -->
+        <div class="slide">
+            <h2>🟢 Express.js – Minimalist Web Framework for Node.js</h2>
+            <div class="definition">
+                <strong>Express.js</strong> is the most popular Node.js framework (28M+ weekly downloads). It provides a thin layer of fundamental web features without hiding Node.js.
+            </div>
+            <div class="card-grid">
+                <div class="info-card"><strong>⭐ Advantages:</strong><br>• Extremely fast (minimal overhead)<br>• Huge ecosystem of middleware<br>• Flexible – not opinionated<br>• Easy to learn</div>
+                <div class="info-card"><strong>🏢 Used by:</strong><br>• Uber<br>• IBM<br>• Fox Sports<br>• PayPal</div>
+            </div>
+        </div>
+
+        <!-- SLIDE 14: Express + TypeScript Project Structure -->
+        <div class="slide">
+            <h2>📁 Express + TypeScript Folder Structure</h2>
+            <div class="terminal">
+                express-api/<br>
+                ├── src/<br>
+                │   ├── index.ts                 <span class="comment"># Entry point, app setup</span><br>
+                │   ├── server.ts                <span class="comment"># HTTP server</span><br>
+                │   ├── routes/<br>
+                │   │   └── userRoutes.ts        <span class="comment"># Route definitions</span><br>
+                │   ├── controllers/<br>
+                │   │   └── userController.ts    <span class="comment"># Request handlers</span><br>
+                │   ├── services/<br>
+                │   │   └── userService.ts       <span class="comment"># Business logic</span><br>
+                │   ├── prisma/<br>
+                │   │   └── prismaClient.ts      <span class="comment"># Database client</span><br>
+                │   └── types/<br>
+                │       └── index.ts             <span class="comment"># TypeScript types</span><br>
+                ├── prisma/<br>
+                │   └── schema.prisma<br>
+                ├── package.json<br>
+                └── tsconfig.json
+            </div>
+        </div>
+
+        <!-- SLIDE 15: Express Hello World – Complete Code -->
+        <div class="slide">
+            <h2>📝 Express.js – Minimal Server Example</h2>
+            <div class="terminal">
+                <span class="comment">// src/index.ts</span><br>
+                import express, { Request, Response } from 'express';<br><br>
+                const app = express();<br>
+                app.use(express.json());  <span class="comment">// Parse JSON bodies</span><br><br>
+                app.get('/health', (req: Request, res: Response) => {<br>
+                &nbsp; res.json({ status: 'ok', timestamp: new Date() });<br>
+                });<br><br>
+                app.get('/api/v1/users', async (req: Request, res: Response) => {<br>
+                &nbsp; // Will connect to database later<br>
+                &nbsp; res.json({ users: [] });<br>
+                });<br><br>
+                const PORT = process.env.PORT || 3000;<br>
+                app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+            </div>
+        </div>
+
+        <!-- SLIDE 16: TypeScript Benefits for Enterprise -->
+        <div class="slide">
+            <h2>📘 TypeScript – Why Enterprises Choose It</h2>
+            <div class="terminal">
+                <span class="comment">// JavaScript (runtime error)</span><br>
+                function getUser(id) { return users.find(u => u.id === id); }<br>
+                getUser("abc") <span class="comment">// undefined → runtime crash when accessing property</span>
+            </div>
+            <div class="terminal">
+                <span class="comment">// TypeScript (caught at compile time)</span><br>
+                function getUser(id: number): User | undefined {<br>
+                &nbsp; return users.find(u => u.id === id);<br>
+                }<br>
+                getUser("abc") <span class="comment">// ❌ Compilation error!</span>
+            </div>
+            <div class="note">✅ Catches bugs BEFORE runtime, better IDE autocomplete, self-documenting.</div>
+        </div>
+
+        <!-- SLIDE 17: Prisma ORM – Complete Guide -->
+        <div class="slide">
+            <h2>🐘 Prisma ORM – Modern Database Access for Node.js</h2>
+            <div class="definition">
+                <strong>Prisma</strong> replaces raw SQL with type-safe JavaScript/TypeScript methods.
+            </div>
+            <div class="terminal">
+                <span class="comment">// Without Prisma (raw SQL)</span><br>
+                const result = await db.query('SELECT * FROM users WHERE email = $1', [email]);<br>
+                const user = result.rows[0]; <span class="comment">// No type safety</span>
+                
+                <span class="comment">// With Prisma (type-safe)</span><br>
+                const user = await prisma.user.findUnique({<br>
+                &nbsp; where: { email: "john@example.com" },<br>
+                &nbsp; include: { posts: true }<br>
+                });
+            </div>
+        </div>
+
+        <!-- SLIDE 18: Prisma Schema – Complete Example -->
+        <div class="slide">
+            <h2>📝 Prisma Schema – Defining Your Database</h2>
+            <div class="terminal">
+                <span class="comment">// prisma/schema.prisma</span><br>
+                generator client {<br>
+                &nbsp; provider = "prisma-client-js"<br>
+                }<br><br>
+                datasource db {<br>
+                &nbsp; provider = "postgresql"<br>
+                &nbsp; url      = env("DATABASE_URL")<br>
+                }<br><br>
+                model User {<br>
+                &nbsp; id        Int      @id @default(autoincrement())<br>
+                &nbsp; email     String   @unique<br>
+                &nbsp; name      String<br>
+                &nbsp; role      Role     @default(CUSTOMER)<br>
+                &nbsp; createdAt DateTime @default(now())<br>
+                &nbsp; orders    Order[]<br>
+                }<br><br>
+                model Order {<br>
+                &nbsp; id        Int     @id @default(autoincrement())<br>
+                &nbsp; total     Float<br>
+                &nbsp; userId    Int<br>
+                &nbsp; user      User    @relation(fields: [userId], references: [id])<br>
+                }<br><br>
+                enum Role { ADMIN MANAGER CUSTOMER }
+            </div>
+        </div>
+
+        <!-- SLIDE 19: Spring Boot Introduction -->
+        <div class="slide">
+            <h2>☕ Spring Boot – Java's Enterprise Standard</h2>
+            <div class="definition">
+                <strong>Spring Boot</strong> is the most popular Java framework for microservices. Used by Netflix, Uber, banks worldwide.
+            </div>
+            <div class="card-grid">
+                <div class="info-card"><strong>⭐ Key Features:</strong><br>• Auto-configuration<br>• Embedded Tomcat<br>• Production-ready metrics</div>
+                <div class="info-card"><strong>📦 Dependencies:</strong><br>• Spring Web<br>• Spring Data JPA<br>• Spring Security<br>• Flyway</div>
+            </div>
+        </div>
+
+        <!-- SLIDE 20: Spring Boot Project Structure -->
+        <div class="slide">
+            <h2>📁 Spring Boot – Folder Structure</h2>
+            <div class="terminal">
+                spring-api/<br>
+                ├── src/main/java/com/example/api/<br>
+                │   ├── ApiApplication.java<br>
+                │   ├── controller/UserController.java<br>
+                │   ├── service/UserService.java<br>
+                │   ├── repository/UserRepository.java<br>
+                │   ├── entity/User.java<br>
+                │   └── dto/UserDTO.java<br>
+                ├── src/main/resources/<br>
+                │   ├── application.yml<br>
+                │   └── db/migration/<br>
+                │       └── V1__create_user_table.sql<br>
+                └── pom.xml
+            </div>
+        </div>
+
+        <!-- SLIDE 21: Spring Boot Entity vs Prisma Model -->
+        <div class="slide">
+            <h2>⚖️ JPA Entity (Spring Boot) vs Prisma Model</h2>
+            <div class="terminal">
+                <span class="comment">// JPA Entity (Java)</span><br>
+                @Entity @Table(name = "users")<br>
+                public class User {<br>
+                &nbsp; @Id @GeneratedValue Long id;<br>
+                &nbsp; @Column(unique=true) String email;<br>
+                &nbsp; String name;<br>
+                &nbsp; @Enumerated(EnumType.STRING) Role role;<br>
+                &nbsp; @OneToMany List<Order> orders;<br>
+                }
+            </div>
+            <div class="terminal">
+                <span class="comment">// Prisma Model (TypeScript) – same concept, different syntax</span><br>
+                model User {<br>
+                &nbsp; id Int @id @default(autoincrement())<br>
+                &nbsp; email String @unique<br>
+                &nbsp; name String<br>
+                &nbsp; role Role @default(CUSTOMER)<br>
+                &nbsp; orders Order[]<br>
+                }
+            </div>
+        </div>
+
+        <!-- SLIDE 22: PostgreSQL with Docker -->
+        <div class="slide">
+            <h2>🐳 Running PostgreSQL with Docker</h2>
+            <div class="terminal">
+                <span class="comment"># Run PostgreSQL container</span><br>
+                docker run --name postgres-enterprise \<br>
+                &nbsp; -e POSTGRES_DB=api_db \<br>
+                &nbsp; -e POSTGRES_USER=api_user \<br>
+                &nbsp; -e POSTGRES_PASSWORD=secret123 \<br>
+                &nbsp; -p 5432:5432 -d postgres:16-alpine
+                
+                <span class="comment"># Verify and connect</span><br>
+                docker exec -it postgres-enterprise psql -U api_user -d api_db
+            </div>
+            <div class="note">📌 Both Express and Spring Boot will connect to this SAME PostgreSQL instance.</div>
+        </div>
+
+        <!-- SLIDE 23: Environment Variables for Security -->
+        <div class="slide">
+            <h2>🔐 Environment Variables – Never Hardcode Credentials</h2>
+            <div class="terminal">
+                <span class="comment"># .env file (Express)</span><br>
+                DATABASE_URL="postgresql://api_user:secret123@localhost:5432/api_db"<br>
+                PORT=3000
+            </div>
+            <div class="terminal">
+                <span class="comment"># application.yml (Spring Boot)</span><br>
+                spring:<br>
+                &nbsp; datasource:<br>
+                &nbsp;&nbsp; url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/api_db}<br>
+                &nbsp;&nbsp; username: ${DB_USER:api_user}<br>
+                &nbsp;&nbsp; password: ${DB_PASSWORD:secret123}
+            </div>
+            <div class="warning">⚠️ Never commit .env to Git. Add to .gitignore!</div>
+        </div>
+
+        <!-- SLIDE 24: Express API – Full Controller Example -->
+        <div class="slide">
+            <h2>📡 Express Controller – Complete Example</h2>
+            <div class="terminal">
+                <span class="comment">// src/controllers/userController.ts</span><br>
+                import { Request, Response } from 'express';<br>
+                import { PrismaClient } from '@prisma/client';<br><br>
+                const prisma = new PrismaClient();<br><br>
+                export const getAllUsers = async (req: Request, res: Response) => {<br>
+                &nbsp; try {<br>
+                &nbsp;&nbsp; const users = await prisma.user.findMany();<br>
+                &nbsp;&nbsp; res.json({ success: true, data: users });<br>
+                &nbsp; } catch (error) {<br>
+                &nbsp;&nbsp; res.status(500).json({ error: 'Database error' });<br>
+                &nbsp; }<br>
+                };<br><br>
+                export const createUser = async (req: Request, res: Response) => {<br>
+                &nbsp; const { email, name } = req.body;<br>
+                &nbsp; const user = await prisma.user.create({ data: { email, name } });<br>
+                &nbsp; res.status(201).json({ success: true, data: user });<br>
+                };
+            </div>
+        </div>
+
+        <!-- SLIDE 25: Express Routes Setup -->
+        <div class="slide">
+            <h2>🛣️ Express Routes – Connecting Controllers</h2>
+            <div class="terminal">
+                <span class="comment">// src/routes/userRoutes.ts</span><br>
+                import { Router } from 'express';<br>
+                import { getAllUsers, createUser } from '../controllers/userController';<br><br>
+                const router = Router();<br><br>
+                router.get('/', getAllUsers);<br>
+                router.post('/', createUser);<br>
+                router.get('/health', (req, res) => res.json({ status: 'ok' }));<br><br>
+                export default router;
+                
+                <span class="comment">// src/index.ts – register routes</span><br>
+                import userRoutes from './routes/userRoutes';<br>
+                app.use('/api/v1/users', userRoutes);
+            </div>
+        </div>
+
+        <!-- SLIDE 26: Spring Boot Controller Example -->
+        <div class="slide">
+            <h2>📡 Spring Boot Controller – Complete Example</h2>
+            <div class="terminal">
+                <span class="comment">// UserController.java</span><br>
+                @RestController<br>
+                @RequestMapping("/api/v1/users")<br>
+                public class UserController {<br>
+                &nbsp; @Autowired<br>
+                &nbsp; private UserService userService;<br>
+                &nbsp; <br>
+                &nbsp; @GetMapping<br>
+                &nbsp; public ResponseEntity&lt;List&lt;UserDTO&gt;&gt; getAllUsers() {<br>
+                &nbsp;&nbsp; return ResponseEntity.ok(userService.findAll());<br>
+                &nbsp; }<br>
+                &nbsp; <br>
+                &nbsp; @PostMapping<br>
+                &nbsp; public ResponseEntity&lt;UserDTO&gt; createUser(@RequestBody CreateUserDTO dto) {<br>
+                &nbsp;&nbsp; return ResponseEntity.status(HttpStatus.CREATED).body(userService.create(dto));<br>
+                &nbsp; }<br>
+                }
+            </div>
+        </div>
+
+        <!-- SLIDE 27: Testing Both APIs Together -->
+        <div class="slide">
+            <h2>🧪 Testing Express + Spring Boot APIs</h2>
+            <div class="terminal">
+                <span class="comment"># Create user via Express (port 3000)</span><br>
+                curl -X POST http://localhost:3000/api/v1/users \<br>
+                &nbsp; -H "Content-Type: application/json" \<br>
+                &nbsp; -d '{"email":"alice@example.com","name":"Alice"}'
+                
+                <span class="comment"># Get users via Spring Boot (port 8080) – same database!</span><br>
+                curl http://localhost:8080/api/v1/users
+                
+                <span class="comment"># Verify directly in PostgreSQL</span><br>
+                docker exec -it postgres-enterprise psql -U api_user -d api_db -c "SELECT * FROM users;"
+            </div>
+            <div class="note">✅ Both frameworks read/write to the exact same table → real polyglot persistence!</div>
+        </div>
+
+        <!-- SLIDE 28: Complete Lab Instructions -->
+        <div class="slide">
+            <h2>🧪 Lab: Build Both APIs (30 min)</h2>
+            <div class="lab-box" style="background:#0e2a2a; border-left:5px solid #2ecc71; border-radius:16px; padding:1.2rem;">
+                <h3>Step-by-Step</h3>
+                <ol style="margin-left: 1.2rem; line-height: 1.8;">
+                    <li><code>docker run --name postgres-enterprise -e POSTGRES_DB=api_db -e POSTGRES_USER=api_user -e POSTGRES_PASSWORD=secret123 -p 5432:5432 -d postgres:16-alpine</code></li>
+                    <li><code>mkdir enterprise-api && cd enterprise-api</code></li>
+                    <li><code>mkdir -p apps/express-api && cd apps/express-api</code></li>
+                    <li><code>npm init -y && npm install express @prisma/client prisma typescript @types/express @types/node ts-node-dev</code></li>
+                    <li><code>npx tsc --init && npx prisma init</code></li>
+                    <li>Edit prisma/schema.prisma (add User model from slide 18)</li>
+                    <li><code>npx prisma migrate dev --name init && npx prisma generate</code></li>
+                    <li>Create src/index.ts (Express server with routes from slide 24-25)</li>
+                    <li><code>npm run dev</code> (Express on port 3000)</li>
+                    <li>Download Spring Boot zip from start.spring.io (Web, JPA, PostgreSQL, Flyway)</li>
+                    <li>Extract to <code>apps/spring-api</code>, configure application.yml, create User entity and controller</li>
+                    <li><code>./mvnw spring-boot:run</code> (Spring on port 8080)</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- SLIDE 29: Troubleshooting -->
+        <div class="slide">
+            <h2>🛠️ Common Errors & Fixes</h2>
+            <table>
+                <tr><th>Error</th><th>Solution</th></tr>
+                <tr><td><code>Prisma: Can't reach database</code></th><td>Check <code>docker ps</code>, verify DATABASE_URL in .env</td>
+                <tr><td><code>Spring Boot: Connection refused</code></td><td>Ensure PostgreSQL running on port 5432, check credentials</td>
+                <tr><td><code>Port 3000 already in use</code></td><td><code>npx kill-port 3000</code> or change PORT</td>
+                <tr><td><code>Module not found</code></td><td>Run <code>npm install</code> again, check import paths</td>
+            </table>
+        </div>
+
+        <!-- SLIDE 30: Day 1 Summary & Homework -->
+        <div class="slide">
+            <h2>✅ Day 1 Complete – 30 Concepts Mastered!</h2>
+            <div class="card-grid">
+                <div class="info-card">Enterprise API definition & challenges</div>
+                <div class="info-card">REST principles (Stateless, Cacheable, Uniform)</div>
+                <div class="info-card">Monorepo architecture (Express + Spring)</div>
+                <div class="info-card">Express.js + TypeScript setup</div>
+                <div class="info-card">Prisma ORM – schema, migrations, client</div>
+                <div class="info-card">Spring Boot – JPA entities, repositories</div>
+                <div class="info-card">PostgreSQL with Docker</div>
+                <div class="info-card">Environment variables for security</div>
+            </div>
+            <div class="note"><strong>📚 Homework (Before Day 2):</strong><br>
+            1. Add "Product" entity in Prisma schema AND JPA entity with fields: name, price, stock<br>
+            2. Create GET /products and POST /products endpoints in BOTH Express and Spring Boot<br>
+            3. Verify both APIs read/write to same PostgreSQL products table<br>
+            4. Take screenshot of both APIs returning data.<br>
+            5. Push your code to GitHub (two folders in monorepo).</div>
+            <div class="terminal">
+                <span class="prompt">🎉 Great job! Tomorrow: Advanced CRUD, relations, pagination, filtering & sorting.</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-buttons">
+        <button class="nav-circle" id="prevBtn">◀</button>
+        <button class="nav-circle" id="nextBtn">▶</button>
+    </div>
+    <div class="counter-badge" id="slideCounter">1 / 30</div>
+</div>
+
+<script>
+    (function() {
+        const container = document.getElementById('slidesContainer');
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const counterSpan = document.getElementById('slideCounter');
+        let current = 0;
+        const total = slides.length;
+
+        function update() {
+            container.style.transform = `translateX(-${current * 100}%)`;
+            counterSpan.innerText = `${current+1} / ${total}`;
+        }
+        function next() { if (current < total-1) { current++; update(); } }
+        function prev() { if (current > 0) { current--; update(); } }
+        prevBtn.addEventListener('click', prev);
+        nextBtn.addEventListener('click', next);
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') next();
+            if (e.key === 'ArrowLeft') prev();
+        });
+        let touchStart = 0;
+        container.addEventListener('touchstart', (e) => { touchStart = e.touches[0].clientX; });
+        container.addEventListener('touchend', (e) => {
+            if (!touchStart) return;
+            const diff = e.changedTouches[0].clientX - touchStart;
+            if (Math.abs(diff) > 50) diff > 0 ? prev() : next();
+            touchStart = 0;
+        });
+        update();
+    })();
+</script>
+</body>
+</html>
